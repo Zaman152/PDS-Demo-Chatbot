@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PDS Chatbot</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #0a0a0a;
+    color: #e5e5e5;
+  }
+
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .chat-container {
+    width: 100%;
+    max-width: 720px;
+    height: 90vh;
+    background: #141414;
+    border: 1px solid #2a2a2a;
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+  }
+
+  .chat-header {
+    padding: 18px 22px;
+    background: #1a1a1a;
+    border-bottom: 1px solid #2a2a2a;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #4ade80;
+    box-shadow: 0 0 8px #4ade80;
+  }
+
+  .chat-header h1 {
+    font-size: 16px;
+    font-weight: 600;
+    color: #f5f5f5;
+    letter-spacing: 0.2px;
+  }
+
+  .chat-header p {
+    font-size: 12px;
+    color: #888;
+    margin-left: auto;
+  }
+
+  .chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .chat-messages::-webkit-scrollbar { width: 8px; }
+  .chat-messages::-webkit-scrollbar-track { background: transparent; }
+  .chat-messages::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 4px; }
+  .chat-messages::-webkit-scrollbar-thumb:hover { background: #3a3a3a; }
+
+  .message {
+    max-width: 78%;
+    padding: 12px 16px;
+    border-radius: 14px;
+    line-height: 1.5;
+    font-size: 14.5px;
+    word-wrap: break-word;
+    white-space: pre-wrap;
+    animation: fadeIn 0.25s ease-out;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .message.user {
+    align-self: flex-end;
+    background: #2a2a2a;
+    color: #f5f5f5;
+    border-bottom-right-radius: 4px;
+  }
+
+  .message.bot {
+    align-self: flex-start;
+    background: #1e1e1e;
+    color: #e5e5e5;
+    border: 1px solid #2a2a2a;
+    border-bottom-left-radius: 4px;
+  }
+
+  .message.error {
+    align-self: flex-start;
+    background: #2a1414;
+    color: #ff8080;
+    border: 1px solid #4a1a1a;
+  }
+
+  .typing {
+    align-self: flex-start;
+    display: flex;
+    gap: 4px;
+    padding: 14px 18px;
+    background: #1e1e1e;
+    border: 1px solid #2a2a2a;
+    border-radius: 14px;
+    border-bottom-left-radius: 4px;
+  }
+
+  .typing span {
+    width: 7px;
+    height: 7px;
+    background: #666;
+    border-radius: 50%;
+    animation: bounce 1.2s infinite;
+  }
+
+  .typing span:nth-child(2) { animation-delay: 0.15s; }
+  .typing span:nth-child(3) { animation-delay: 0.3s; }
+
+  @keyframes bounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+    30% { transform: translateY(-5px); opacity: 1; }
+  }
+
+  .chat-input {
+    padding: 16px 18px;
+    background: #1a1a1a;
+    border-top: 1px solid #2a2a2a;
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+  }
+
+  .chat-input textarea {
+    flex: 1;
+    resize: none;
+    background: #0f0f0f;
+    border: 1px solid #2a2a2a;
+    color: #f5f5f5;
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 14.5px;
+    line-height: 1.4;
+    max-height: 120px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .chat-input textarea:focus {
+    border-color: #4a4a4a;
+  }
+
+  .chat-input textarea::placeholder { color: #555; }
+
+  .chat-input button {
+    background: #2a2a2a;
+    border: 1px solid #3a3a3a;
+    color: #f5f5f5;
+    padding: 12px 20px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    transition: background 0.15s, transform 0.1s;
+  }
+
+  .chat-input button:hover:not(:disabled) {
+    background: #3a3a3a;
+  }
+
+  .chat-input button:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  .chat-input button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+</style>
+</head>
+<body>
+  <div class="chat-container">
+    <div class="chat-header">
+      <div class="status-dot"></div>
+      <h1>PDS Chatbot</h1>
+      <p>Online</p>
+    </div>
+    <div class="chat-messages" id="messages">
+      <div class="message bot">Hi! How can I help you today?</div>
+    </div>
+    <form class="chat-input" id="form">
+      <textarea id="input" placeholder="Type your message..." rows="1" autofocus></textarea>
+      <button type="submit" id="send">Send</button>
+    </form>
+  </div>
+
+<script>
+  const WEBHOOK_URL = "https://n8n.kindwellsolutions.com/webhook/bf3d697c-dbd5-48f3-9894-275e2777e6eb/chat";
+
+  function makeId() {
+    try {
+      if (window.crypto && typeof crypto.randomUUID === "function") {
+        return crypto.randomUUID();
+      }
+    } catch (e) {}
+    return "s-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+  }
+  const sessionId = makeId();
+
+  const messagesEl = document.getElementById("messages");
+  const form = document.getElementById("form");
+  const input = document.getElementById("input");
+  const sendBtn = document.getElementById("send");
+
+  input.addEventListener("input", () => {
+    input.style.height = "auto";
+    input.style.height = Math.min(input.scrollHeight, 120) + "px";
+  });
+
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      form.requestSubmit();
+    }
+  });
+
+  function addMessage(text, role) {
+    const el = document.createElement("div");
+    el.className = "message " + role;
+    el.textContent = text;
+    messagesEl.appendChild(el);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+    return el;
+  }
+
+  function addTyping() {
+    const el = document.createElement("div");
+    el.className = "typing";
+    el.innerHTML = "<span></span><span></span><span></span>";
+    messagesEl.appendChild(el);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+    return el;
+  }
+
+  function extractReply(data) {
+    if (typeof data === "string") return data;
+    if (!data) return "";
+    return (
+      data.output ||
+      data.response ||
+      data.message ||
+      data.text ||
+      data.reply ||
+      data.answer ||
+      (Array.isArray(data) && data[0] ? extractReply(data[0]) : "") ||
+      JSON.stringify(data)
+    );
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text) return;
+
+    addMessage(text, "user");
+    input.value = "";
+    input.style.height = "auto";
+    sendBtn.disabled = true;
+
+    const typingEl = addTyping();
+
+    try {
+      const res = await fetch(WEBHOOK_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId,
+          chatInput: text,
+          message: text,
+          action: "sendMessage"
+        })
+      });
+
+      typingEl.remove();
+
+      if (!res.ok) {
+        addMessage("Error: " + res.status + " " + res.statusText, "error");
+        return;
+      }
+
+      const contentType = res.headers.get("content-type") || "";
+      let reply = "";
+      if (contentType.includes("application/json")) {
+        const data = await res.json();
+        reply = extractReply(data);
+      } else {
+        reply = await res.text();
+      }
+
+      addMessage(reply || "(no response)", "bot");
+    } catch (err) {
+      typingEl.remove();
+      addMessage("Network error: " + err.message, "error");
+    } finally {
+      sendBtn.disabled = false;
+      input.focus();
+    }
+  });
+</script>
+</body>
+</html>
